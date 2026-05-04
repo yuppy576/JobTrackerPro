@@ -1,5 +1,5 @@
 let tcb = null, app = null;
-const ENV_ID = localStorage.getItem('tcb_env_id') || 'YOUR_ENV_ID';
+const ENV_ID = localStorage.getItem('tcb_env_id') || 'myapp-prod-d2grqu48z3539b298';
 
 export async function initCloudBase() {
     if (app) return app;

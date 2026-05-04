@@ -1,7 +1,8 @@
 import { State } from '../state.js';
 import { Toast } from '../ui/toast.js';
 
-const API_KEY = 'sk-8204c397f0b4438b8217b88f84112914';
+import { DEEPSEEK_API_KEY } from './config.js';
+const API_KEY = DEEPSEEK_API_KEY;
 const API_URL = 'https://api.deepseek.com/v1/chat/completions';
 const MODEL = 'deepseek-chat';
 

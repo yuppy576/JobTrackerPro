@@ -18,12 +18,13 @@ android/.gradle/
 android/app/build/
 android/build/
 android/local.properties
-*.apk
-*.aab
+*.keystore
 
-# Environment
+# Environment / API keys
 .env
 .env.local
+src/modules/services/config.js
+android/keystore.properties
 
 # Hooks should be tracked
 !.claude/

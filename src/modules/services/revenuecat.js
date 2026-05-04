@@ -56,6 +56,7 @@ export const RevenueCatService = {
         if (State.isPremium !== isPremium) {
             State.isPremium = isPremium;
             localStorage.setItem('job_tracker_premium', isPremium ? '1' : '0');
+	            localStorage.setItem('job_tracker_premium_ts', Date.now().toString());
             if (isPremium) {
                 Toast.success('🎉 专业版已激活！');
                 document.querySelectorAll('.ad-container').forEach(el => el.style.display = 'none');
@@ -75,11 +76,9 @@ export const RevenueCatService = {
 
     async purchase(plan = 'lifetime') {
         if (!Capacitor.Plugins?.Purchases) {
-            // Web dev mode — simulate purchase
-            State.isPremium = true;
-            localStorage.setItem('job_tracker_premium', '1');
-            Toast.success('🎉 专业版已激活！（开发模式）');
-            return { success: true };
+            // Web dev mode — cannot process real payments
+            Toast.info('请在 App 内完成购买。开发环境请使用测试版。');
+            return { success: false, webMode: true };
         }
         try {
             const productId = plan === 'monthly' ? PRODUCT_ID_MONTHLY : PRODUCT_ID_LIFETIME;
@@ -108,8 +107,8 @@ export const RevenueCatService = {
 
     async restore() {
         if (!Capacitor.Plugins?.Purchases) {
-            Toast.info('开发模式：无需恢复');
-            return { success: true };
+            Toast.info('请在 App 内恢复购买');
+            return { success: false };
         }
         try {
             const { Purchases } = Capacitor.Plugins;
@@ -129,7 +128,18 @@ export const RevenueCatService = {
     },
 
     loadPersisted() {
+        // Only used as offline fallback. Real verification via _handleCustomerInfo().
+        // Cached value expires after 24h to prevent indefinite bypass.
         const saved = localStorage.getItem('job_tracker_premium');
-        if (saved === '1') State.isPremium = true;
+        const ts = localStorage.getItem('job_tracker_premium_ts');
+        if (saved === '1' && ts) {
+            const age = Date.now() - parseInt(ts);
+            if (age < 86400000) { // 24h cache
+                State.isPremium = true;
+            } else {
+                localStorage.removeItem('job_tracker_premium');
+                localStorage.removeItem('job_tracker_premium_ts');
+            }
+        }
     },
 };

@@ -64,15 +64,6 @@ const AuthUI = {
         const email = document.getElementById('authEmail').value.trim();
         const password = document.getElementById('authPassword').value;
         if (!email || !password) { Toast.warning('请输入邮箱和密码'); return; }
-        // Test account: auto-activate premium
-        if (email === 'test@pro.com' && password === 'protest123') {
-            State.isPremium = true;
-            localStorage.setItem('job_tracker_premium', '1');
-            State.currentUser = { id: 'test_user_pro', type: 'email', email: 'test@pro.com' };
-            Toast.success('🎉 专业版测试账户，已激活全部功能');
-            this.showApp();
-            return;
-        }
         try {
             await AuthService.loginWithEmail(email, password);
         } catch (e) { return; }
