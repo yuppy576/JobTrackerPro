@@ -1,0 +1,30 @@
+{
+  "name": "job-tracker-pro",
+  "version": "2.0.0",
+  "private": true,
+  "description": "求职追踪器 Pro - 智能管理你的求职投递",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "sync": "npx cap sync",
+    "android": "npx cap sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.3.1",
+    "@capacitor/app": "8.1.0",
+    "@capacitor/camera": "8.2.0",
+    "@capacitor/cli": "8.3.1",
+    "@capacitor/filesystem": "8.1.2",
+    "@capacitor/local-notifications": "8.0.2",
+    "@capacitor/preferences": "8.0.1",
+    "@capacitor/share": "8.0.1",
+    "@cloudbase/js-sdk": "^2.28.3",
+    "@revenuecat/purchases-capacitor": "^13.0.1",
+    "date-fns": "4.1.0",
+    "leancloud-storage": "4.15.2",
+    "uuid": "14.0.0"
+  },
+  "devDependencies": {
+    "vite": "8.0.10"
+  }
+}

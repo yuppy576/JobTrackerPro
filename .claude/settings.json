@@ -1,0 +1,81 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(npx cap *)",
+      "Bash(./gradlew *)",
+      "Bash(npm install *)",
+      "Bash(npm view *)",
+      "Bash(npx vite *)",
+      "Bash(npm audit *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": {
+          "tool_name": "Bash",
+          "command_contains": "rm -rf"
+        },
+        "command": "echo \"[SECURITY BLOCK] rm -rf detected. Use targeted file deletion instead.\"; exit 1",
+        "run_in_background": false
+      },
+      {
+        "matcher": {
+          "tool_name": "Bash",
+          "command_contains": "git push --force"
+        },
+        "command": "echo \"[SECURITY BLOCK] Force push detected. Verify target branch!\"; exit 1",
+        "run_in_background": false
+      },
+      {
+        "matcher": {
+          "tool_name": "Bash",
+          "command_contains": "git reset --hard"
+        },
+        "command": "echo \"[SECURITY BLOCK] Hard reset detected. Use git stash or new commit instead.\"; exit 1",
+        "run_in_background": false
+      },
+      {
+        "matcher": {
+          "tool_name": "Bash",
+          "command_contains": "git clean -f"
+        },
+        "command": "echo \"[SECURITY BLOCK] git clean detected. Verify before removing untracked files.\"; exit 1",
+        "run_in_background": false
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": {
+          "tool_name": "Write",
+          "file_paths": ["*.js", "*.ts"]
+        },
+        "command": "echo \"[Hook] JS/TS file written: $CLAUDE_FILE_PATHS\"",
+        "run_in_background": true
+      },
+      {
+        "matcher": {
+          "tool_name": "Write",
+          "file_paths": ["*.html", "*.css"]
+        },
+        "command": "echo \"[Hook] HTML/CSS file written: $CLAUDE_FILE_PATHS\"",
+        "run_in_background": true
+      },
+      {
+        "matcher": {
+          "tool_name": "Bash",
+          "command_contains": "npm run build"
+        },
+        "command": "echo \"[Hook] Build completed. APK build step should follow if needed.\"",
+        "run_in_background": true
+      }
+    ],
+    "Stop": [
+      {
+        "command": "echo \"[Hook] Session stopped at $(date) | Project: JobTrackerPro\" >> .claude/session.log 2>/dev/null; echo \"[Hook] Session logged.\"",
+        "run_in_background": true
+      }
+    ]
+  }
+}

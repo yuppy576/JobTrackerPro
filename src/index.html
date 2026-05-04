@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>求职追踪器 Pro · 高效管理你的投递</title>
+    <link rel="stylesheet" href="/styles/themes.css">
+    <link rel="stylesheet" href="/styles/base.css">
+    <link rel="stylesheet" href="/styles/components.css">
+</head>
+<body>
+    <!-- Auth Container (shown when logged out) -->
+    <div id="authContainer" class="auth-container" style="display:none;">
+        <div class="auth-card">
+            <h2>📋 求职追踪器 Pro</h2>
+            <p style="text-align:center;color:var(--muted);margin-bottom:20px;">智能管理你的求职投递</p>
+            <div id="authForm">
+                <div class="form-group"><label>邮箱</label><input type="email" id="authEmail" placeholder="your@email.com"></div>
+                <div class="form-group"><label>密码</label><input type="password" id="authPassword" placeholder="至少6位"></div>
+                <button class="btn" onclick="window.AuthUI.login()" style="width:100%;">登录</button>
+                <button class="btn btn-outline" onclick="window.AuthUI.signUp()" style="width:100%;margin-top:8px;">注册新账号</button>
+                <button class="btn btn-outline" onclick="window.AuthUI.loginAsGuest()" style="width:100%;margin-top:8px;">🎭 离线体验（无需注册）</button>
+            </div>
+            <div class="auth-alt"><a onclick="window.AuthUI.forgotPassword()">忘记密码？</a></div>
+        </div>
+    </div>
+
+    <!-- Main App (shown when logged in) -->
+    <div id="appContainer" style="display:none;">
+        <div class="header">
+            <h1 id="appTitle" title="点击改名">📋 求职追踪器 Pro</h1>
+            <div class="header-actions">
+                <button class="theme-toggle" onclick="window.toggleTheme()" title="切换主题">🌓</button>
+                <button class="btn btn-outline btn-small" id="syncIndicator" onclick="window.showSyncStatus()">
+                    <span class="sync-dot loggedout"></span> 离线
+                </button>
+                <button class="btn btn-outline btn-small" onclick="window.AppActions.renameApp()">✏️ 改名</button>
+                <button class="btn btn-outline btn-small" onclick="window.AppActions.exportAllData()">📥 导出</button>
+                <button class="btn btn-outline btn-small" onclick="document.getElementById('importFileInput').click()">📤 导入</button>
+                <input type="file" id="importFileInput" style="display:none;" accept=".json" onchange="window.AppActions.importAllData(event)">
+                <button class="btn btn-outline btn-small" id="upgradeBtn" style="display:none; color:var(--accent); border-color:var(--accent);" onclick="window.PaywallUI.show()">⭐ 升级专业版</button>
+                <button class="btn btn-outline btn-small" id="logoutBtn" style="display:none;" onclick="window.AuthUI.logout()">🚪 退出</button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card"><div class="stat-value" id="totalCompanies">0</div><div class="stat-label">追踪公司</div></div>
+            <div class="stat-card"><div class="stat-value" id="activeCount">0</div><div class="stat-label">活跃跟进</div></div>
+            <div class="stat-card"><div class="stat-value" id="reminderCount">0</div><div class="stat-label">今日待办</div></div>
+            <div class="stat-card"><div class="stat-value" id="interviewCount">0</div><div class="stat-label">面试安排</div></div>
+        </div>
+
+        <div style="background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:12px 15px; margin-top:10px; box-shadow:var(--shadow-sm);">
+            <div class="flex-row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <div class="flex-row" style="gap:6px;">
+                    <span style="font-weight:bold; font-size:0.9rem;">🎯 今日投递目标</span>
+                    <button class="btn btn-small btn-outline" onclick="window.AppActions.editDailyGoal()" style="font-size:0.7rem;padding:2px 8px;">✏️ 修改目标</button>
+                </div>
+                <span style="color:var(--accent); font-weight:bold;" id="dailyGoalValue">0/5</span>
+            </div>
+            <div class="daily-goal-progress"><div id="dailyGoalBar" class="daily-goal-bar" style="width:0%;"></div></div>
+            <small id="dailyGoalText" style="color:var(--muted);"></small>
+        </div>
+
+        <div class="keyword-box" id="keywordDisplay">
+            <strong>🔍 我的搜索关键词：</strong>
+            <span id="keywordP0"></span> | <span id="keywordP1"></span> | <span id="keywordP2"></span>
+            <button class="btn btn-small btn-outline" onclick="window.AppActions.editKeywords()">✏️</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="companies">🏢 公司追踪</button>
+            <button class="tab-btn" data-tab="analytics">📊 数据分析</button>
+            <button class="tab-btn" data-tab="offers">⚖️ Offer对比</button>
+            <button class="tab-btn" data-tab="ai">🤖 AI 助手</button>
+            <button class="tab-btn" data-tab="templates">💬 话术库</button>
+            <button class="tab-btn" data-tab="calendar">📅 日历</button>
+            <button class="tab-btn" data-tab="reminders">🔔 今日待办</button>
+            <button class="tab-btn" data-tab="about">💻 关于 & 法律</button>
+        </div>
+
+        <div id="tab-companies" class="tab-content active">
+            <div class="panel">
+                <div class="flex-row" style="justify-content:space-between; margin-bottom:12px;">
+                    <h2 style="margin:0;">全部投递（<span id="filteredCount">0</span>家）</h2>
+                    <div class="flex-row">
+                        <select id="filterStatus"><option value="all">全部状态</option><option value="待投递">待投递</option><option value="已投递-未读">已投递-未读</option><option value="已读-未回">已读-未回</option><option value="沟通中">沟通中</option><option value="已转技术">已转技术</option><option value="待面试">待面试</option><option value="面试完成">面试完成</option><option value="拿offer">拿offer</option><option value="已拒绝">已拒绝</option><option value="已放弃">已放弃</option></select>
+                        <select id="filterPriority"><option value="all">全部梯队</option><option value="第一梯队">第一梯队</option><option value="第二梯队">第二梯队</option><option value="第三梯队">第三梯队</option></select>
+                    </div>
+                </div>
+                <div class="search-bar"><input type="text" id="searchInput" placeholder="搜索公司名、岗位、标签…" oninput="App.UI.renderCompaniesTable()"></div>
+                <button class="btn btn-outline btn-small" onclick="App.UI.toggleQuickAdd()" style="margin-bottom:8px;width:100%;">➕ 快速添加公司</button>
+                <div id="quickAddForm" style="display:none; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px;">
+                    <form id="addCompanyForm">
+                        <div class="form-group"><label>公司名称 *</label><input type="text" id="companyName" required placeholder="公司名称"></div>
+                        <div class="form-group"><label>岗位名称 *</label><input type="text" id="jobTitle" required placeholder="目标岗位"></div>
+                        <div class="flex-row"><div class="form-group" style="flex:1;"><label>城市</label><input type="text" id="city" placeholder="城市"></div><div class="form-group" style="flex:1;"><label>薪资范围</label><input type="text" id="salaryRange" placeholder="如 10-15K"></div></div>
+                        <div class="form-group"><label>优先级 *</label><select id="priority"><option value="第一梯队">第一梯队</option><option value="第二梯队">第二梯队</option><option value="第三梯队">第三梯队</option></select></div>
+                        <div class="form-group"><label>初始状态</label><select id="initialStatus"><option value="已投递-未读">已投递-未读</option><option value="待投递">待投递</option><option value="沟通中">沟通中</option></select></div>
+                        <div class="form-group"><label>投递渠道</label><select id="channel"><option value="">请选择</option><option value="Boss直聘">Boss直聘</option><option value="官网">官网</option><option value="猎头">猎头</option><option value="内推">内推</option><option value="其他">其他</option></select></div>
+                        <div class="form-group"><label>职位链接</label><input type="url" id="jobUrl" placeholder="https://..."></div>
+                        <div class="form-group"><label>标签</label><input type="text" id="tags" placeholder="行业关键词"></div>
+                        <div class="flex-row"><div class="form-group" style="flex:1;"><label>HR姓名</label><input type="text" id="hrName" placeholder="HR姓名"></div><div class="form-group" style="flex:1;"><label>HR电话</label><input type="text" id="hrPhone" placeholder="电话"></div></div>
+                        <div class="form-group"><label>HR邮箱</label><input type="email" id="hrEmail" placeholder="email@example.com"></div>
+                        <button type="submit" class="btn" style="width:100%;">✅ 添加到追踪列表</button>
+                    </form>
+                </div>
+                <div class="desktop-table" style="overflow-x:auto;">
+                    <table id="companiesTable"><thead><tr><th class="sortable" onclick="App.UI.sortCompanies('companyName')">公司 <span class="sort-arrow" id="sortArrow-companyName"></span></th><th class="sortable" onclick="App.UI.sortCompanies('jobTitle')">岗位 <span class="sort-arrow" id="sortArrow-jobTitle"></span></th><th>城市</th><th>薪资</th><th class="sortable" onclick="App.UI.sortCompanies('priority')">梯队 <span class="sort-arrow" id="sortArrow-priority"></span></th><th class="sortable" onclick="App.UI.sortCompanies('status')">状态 <span class="sort-arrow" id="sortArrow-status"></span></th><th class="sortable" onclick="App.UI.sortCompanies('createdAt')">添加日期 <span class="sort-arrow" id="sortArrow-createdAt"></span></th><th class="sortable" onclick="App.UI.sortCompanies('nextActionDate')">下一步 <span class="sort-arrow" id="sortArrow-nextActionDate"></span></th><th>操作</th></tr></thead><tbody></tbody></table>
+                </div>
+                <div class="company-cards" id="companyCards"></div>
+                <div id="emptyState" style="display:none;text-align:center;padding:30px;color:var(--muted);">
+                    <p style="font-size:2rem;">📭</p><p>没有匹配的公司</p>
+                    <button class="btn btn-outline btn-small" onclick="App.UI.clearFilters()">清除筛选</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-analytics" class="tab-content">
+            <div class="panel">
+                <h2>📊 数据分析看板</h2>
+                <div class="analytics-grid" id="analyticsGrid"></div>
+                <div style="margin-top:15px;"><h3>📈 状态分布</h3><div class="chart-bar" id="statusChart"></div></div>
+                <div style="margin-top:15px;"><h3>🥧 梯队分布</h3><div class="pie-chart" id="pieChart" style="width:140px;height:140px;"></div>
+                <div class="flex-row" style="justify-content:center;gap:16px;margin-top:8px;"><span>🔵 第一梯队</span><span>🟣 第二梯队</span><span>🟡 第三梯队</span></div></div>
+            </div>
+        </div>
+
+        <div id="tab-offers" class="tab-content">
+            <div class="panel">
+                <h2>⚖️ Offer 对比器</h2>
+                <p style="color:var(--muted);margin-bottom:12px;">选择已拿到 Offer 的公司进行多维度对比评分</p>
+                <div class="offer-compare-grid" id="offerCompareGrid">
+                    <p style="color:var(--muted);text-align:center;padding:20px;">暂无 Offer 可对比。将公司状态更新为「拿offer」后，在此进行对比。</p>
+                </div>
+                <div id="offerScoreSummary" style="display:none;margin-top:16px;"></div>
+            </div>
+        </div>
+
+        <div id="tab-ai" class="tab-content">
+            <div class="panel">
+                <h2>🤖 AI 求职助手 <small style="color:var(--muted);">DeepSeek</small></h2>
+                <div class="ai-tools">
+                    <div class="ai-card" id="aiFollowUp">
+                        <div class="ai-card-icon">💬</div>
+                        <h3>智能跟进话术</h3>
+                        <p style="color:var(--muted); font-size:0.85rem;">根据公司状态和沟通记录，生成个性化跟进消息</p>
+                        <select id="aiFollowUpTarget" style="width:100%; margin-bottom:8px;">
+                            <option value="">选择目标公司...</option>
+                        </select>
+                        <button class="btn btn-small" onclick="window.AppActions.aiGenerateFollowUp()">✨ 生成跟进</button>
+                        <div id="aiFollowUpResult" class="ai-result" style="display:none;"></div>
+                    </div>
+                    <div class="ai-card" id="aiPrep">
+                        <div class="ai-card-icon">🎯</div>
+                        <h3>面试准备指导</h3>
+                        <p style="color:var(--muted); font-size:0.85rem;">针对目标公司生成面试问题预测和准备建议</p>
+                        <select id="aiPrepTarget" style="width:100%; margin-bottom:8px;">
+                            <option value="">选择目标公司...</option>
+                        </select>
+                        <button class="btn btn-small" onclick="window.AppActions.aiGeneratePrep()">📋 生成指导</button>
+                        <div id="aiPrepResult" class="ai-result" style="display:none;"></div>
+                    </div>
+                    <div class="ai-card" id="aiStrategy">
+                        <div class="ai-card-icon">📈</div>
+                        <h3>求职策略分析</h3>
+                        <p style="color:var(--muted); font-size:0.85rem;">基于全部投递数据，AI 分析当前策略并给出优化建议</p>
+                        <button class="btn btn-small" onclick="window.AppActions.aiAnalyzeStrategy()">🔍 分析策略</button>
+                        <div id="aiStrategyResult" class="ai-result" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-templates" class="tab-content">
+            <div class="panel">
+                <h2>📋 话术模板库</h2>
+                <div id="templateList"></div>
+                <button class="btn btn-outline" style="margin-top:12px;" onclick="window.AppActions.addTemplate()">+ 新增话术</button>
+            </div>
+        </div>
+
+        <div id="tab-calendar" class="tab-content">
+            <div class="panel">
+                <div class="calendar-header">
+                    <h2 style="margin:0;" id="calendarMonthTitle"></h2>
+                    <div class="calendar-nav">
+                        <button class="btn btn-small btn-outline" onclick="window.AppActions.calendarPrevMonth()">◀</button>
+                        <button class="btn btn-small btn-outline" onclick="window.AppActions.calendarToday()">今天</button>
+                        <button class="btn btn-small btn-outline" onclick="window.AppActions.calendarNextMonth()">▶</button>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+                <div style="margin-top:16px;">
+                    <h3 id="calendarSelectedDate" style="font-size:0.9rem; color:var(--muted);"></h3>
+                    <div id="calendarEvents"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-reminders" class="tab-content">
+            <div class="panel">
+                <h2>📌 今日行动看板</h2>
+                <div style="margin-bottom:20px;"><h3 style="color:var(--warning);">🎤 今日面试</h3><div id="todayInterviews"></div></div>
+                <div style="margin-bottom:20px;"><h3 style="color:var(--warning);">⏰ 需要跟进的投递</h3><div id="autoReminders"></div></div>
+                <div style="margin-bottom:20px;"><h3>📅 未来跟进日程</h3><div id="futureReminders"></div></div>
+                <div><h3>✍️ 我的自定义任务</h3><div class="flex-row" style="margin-bottom:12px;"><input type="text" id="newTaskInput" placeholder="输入待办任务"><button class="btn" onclick="window.AppActions.addManualTask()">➕</button></div><div id="manualTasksList"></div></div>
+            </div>
+        </div>
+
+        <div id="tab-about" class="tab-content">
+            <div class="panel">
+                <h2>💻 关于求职追踪器 Pro</h2>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:15px;">
+                    <div><h3>📌 版本信息</h3><p><strong>当前：</strong>V2.0 (云同步版)</p><p>数据可存储在本地或云端，支持多设备同步。</p></div>
+                    <div><h3>🔒 隐私政策</h3><p>本工具仅收集必要的账号信息。求职数据使用行业标准加密存储。</p><p><a href="https://yuppy576.github.io/jobtracker-legal/privacy_policy.html" target="_blank" style="color:var(--accent);">📄 查看完整隐私政策</a></p></div>
+                    <div><h3>📜 用户协议</h3><p>使用本应用即表示您同意我们的服务条款。</p><p><a href="https://yuppy576.github.io/jobtracker-legal/user_agreement.html" target="_blank" style="color:var(--accent);">📄 查看完整用户协议</a></p></div>
+                    <div><h3>⚠️ 免责声明</h3><p>话术模板仅为通用示例，不代表专业建议。投递行为及沟通由用户自行决定和承担风险。</p></div>
+                    <div><h3>🔄 数据安全</h3><p>🔑 数据可保存在本设备或云端。<br>📥 建议定期导出 JSON 备份。<br>🗑️ 重置将清除数据，不可恢复。</p><button class="btn btn-danger" onclick="window.AppActions.resetAllData()" style="width:100%; margin-top:10px;">🗑️ 重置为示例数据</button></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Ad banner: standard 50px bottom bar -->
+        <div id="adBanner" class="ad-container" style="display:none; position:fixed; bottom:0; left:0; right:0; background:var(--panel); border-top:1px solid var(--border); padding:4px 8px; z-index:100; height:50px; text-align:center; font-size:0.7rem; align-items:center; justify-content:center;"></div>
+
+    <!-- Hidden file input for resume uploads -->
+    <input type="file" id="resumeFileInput" style="display:none;" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+
+    <!-- Modals -->
+    <div id="inputModal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h3 id="inputModalTitle"></h3>
+            <div id="inputModalFields"></div>
+            <div style="text-align:right; margin-top:15px;">
+                <button class="btn btn-outline" onclick="App.Modal.closeInput(false)">取消</button>
+                <button class="btn" id="inputModalConfirm">确定</button>
+            </div>
+        </div>
+    </div>
+    <div id="confirmModal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <p id="confirmMessage"></p>
+            <div style="text-align:right; margin-top:15px;">
+                <button class="btn btn-outline" onclick="App.Modal.closeConfirm(false)">取消</button>
+                <button class="btn btn-danger" id="confirmOkBtn">确认</button>
+            </div>
+        </div>
+    </div>
+    <div id="detailModal" class="modal" style="display:none;"><div class="modal-content" id="modalContent"></div></div>
+    <div id="commandOverlay" class="command-overlay" style="display:none;">
+        <div class="command-panel">
+            <input type="text" class="command-input" id="commandInput" placeholder="输入命令… (Esc 关闭)" autofocus>
+            <div class="command-list" id="commandList"></div>
+        </div>
+    </div>
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- AdMob SDK (loaded only on native device) -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-app-pub-3940256099942544~3347511713" crossorigin="anonymous" onload="window._admobLoaded=true" onerror="window._admobLoaded=false;console.log('[AdMob] SDK not loaded')"></script>
+
+    <script type="module" src="/app.js"></script>
+</body>
+</html>

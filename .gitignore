@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+www/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Android
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+*.apk
+*.aab
+
+# Environment
+.env
+.env.local
+
+# Hooks should be tracked
+!.claude/
+
+# Claude session
+.claude/session.log
